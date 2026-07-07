@@ -1,0 +1,6 @@
+{
+  "name": "Retro RPG Explorer",
+  "description": "Un explorateur RPG 2D rétro complet construit avec HTML5, CSS3, JS ES6, et Phaser 3. Inclut des physiques fluides, des colliseurs Tiled automatiques, une caméra lissée, des contrôles réactifs et un joystick virtuel pour mobiles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Retro RPG Explorer</title>
+    <!-- Tailwind CSS (via Vite) or styling -->
+    <link rel="stylesheet" href="/style.css">
+    <!-- Google Fonts for retro/pixel look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Mono:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Phaser 3 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+</head>
+<body class="bg-stone-900 text-stone-100 font-sans select-none overflow-hidden w-full h-full fixed inset-0">
+
+    <!-- Phaser Game Container -->
+    <div id="game-container" class="absolute inset-0 w-full h-full z-0 bg-stone-950"></div>
+
+    <!-- UI Overlay Layer -->
+    <div id="ui-layer" class="absolute inset-0 w-full h-full pointer-events-none z-10 flex flex-col justify-between">
+        
+        <!-- TOP HUD: Map name & Save indicator -->
+        <header id="game-hud" class="w-full flex justify-between items-start p-4 md:p-6 transition-all duration-300 opacity-0 pointer-events-none">
+            <!-- Map Card -->
+            <div id="hud-map" class="bg-stone-900/90 backdrop-blur border-2 border-stone-700/80 rounded-xl px-4 py-2.5 shadow-2xl flex items-center space-x-3 pointer-events-auto">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <div>
+                    <div class="text-[10px] text-stone-400 font-mono tracking-wider uppercase font-bold">Région</div>
+                    <div id="map-name" class="font-sans font-bold text-sm tracking-tight text-stone-100">Forêt Verte (60x60)</div>
+                </div>
+            </div>
+
+            <!-- Stats & Coords Card -->
+            <div id="hud-stats" class="bg-stone-900/90 backdrop-blur border-2 border-stone-700/80 rounded-xl p-3 shadow-2xl space-y-1.5 font-mono text-xs text-stone-300 pointer-events-auto min-w-[120px]">
+                <div class="flex justify-between items-center">
+                    <span class="text-stone-400">FPS:</span>
+                    <span id="fps-val" class="font-bold text-emerald-400">60</span>
+                </div>
+                <div class="h-[1px] bg-stone-800"></div>
+                <div class="flex justify-between items-center">
+                    <span class="text-stone-400">X:</span>
+                    <span id="coord-x" class="font-bold text-stone-100">0.0</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-stone-400">Y:</span>
+                    <span id="coord-y" class="font-bold text-stone-100">0.0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- CENTER PANEL: Game Screens -->
+        <main class="flex-grow flex items-center justify-center p-4">
+
+            <!-- 1. LOADING SCREEN -->
+            <div id="loading-screen" class="absolute inset-0 bg-stone-950 flex flex-col items-center justify-center p-6 z-50 pointer-events-auto transition-opacity duration-500">
+                <div class="max-w-md w-full space-y-6 text-center">
+                    <h2 class="text-3xl md:text-4xl font-bold tracking-wider text-emerald-400 font-sans">CHARGEMENT</h2>
+                    <div class="w-full bg-stone-800 rounded-full h-4 p-1 border border-stone-700 overflow-hidden">
+                        <div id="loading-bar" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-150" style="width: 0%"></div>
+                    </div>
+                    <p id="loading-text" class="text-xs font-mono text-stone-400 tracking-wider">Initialisation du monde RPG...</p>
+                </div>
+            </div>
+
+            <!-- 2. MAIN MENU -->
+            <div id="main-menu" class="bg-stone-900/95 border-2 border-stone-700 rounded-2xl p-6 md:p-8 max-w-sm w-full shadow-2xl text-center space-y-6 pointer-events-auto transition-all duration-300 scale-100 transform flex flex-col z-40">
+                <div class="space-y-2">
+                    <div class="text-stone-400 font-mono text-xs tracking-widest uppercase">Aventure RPG 2D</div>
+                    <h1 class="text-3xl font-extrabold tracking-tight text-white font-sans bg-clip-text text-transparent bg-gradient-to-br from-emerald-400 to-teal-200">RETRO WORLD</h1>
+                </div>
+
+                <div class="space-y-3 pt-2">
+                    <!-- Commencer (Nouvelle partie) -->
+                    <button id="btn-play" class="w-full py-3 px-5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-stone-100 rounded-xl font-bold shadow-lg hover:shadow-emerald-900/30 transform hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 pointer-events-auto">
+                        Nouvelle Partie
+                    </button>
+
+                    <!-- Continuer (Reprendre de localStorage) -->
+                    <button id="btn-resume" class="w-full py-3 px-5 bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-stone-100 rounded-xl font-bold border border-stone-700 hover:border-stone-600 shadow-md transform hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 pointer-events-auto disabled:opacity-40 disabled:pointer-events-none disabled:transform-none">
+                        Reprendre l'Aventure
+                    </button>
+                </div>
+
+                <div class="text-[11px] font-mono text-stone-500 pt-4 leading-relaxed border-t border-stone-800">
+                    Déplacements: ZQSD / WASD / Flèches<br>
+                    Explorez librement et découvrez la carte.
+                </div>
+            </div>
+
+            <!-- 3. PAUSE / RESTART OVERLAY -->
+            <div id="pause-menu" class="hidden bg-stone-900/95 border-2 border-stone-700 rounded-2xl p-6 md:p-8 max-w-sm w-full shadow-2xl text-center space-y-5 pointer-events-auto z-30 animate-fade-in">
+                <h3 class="text-2xl font-bold text-stone-100">Menu de Pause</h3>
+                <div class="space-y-2.5">
+                    <button id="btn-resume-game" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow transition-colors">
+                        Reprendre le jeu
+                    </button>
+                    <button id="btn-restart" class="w-full py-2.5 px-4 bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold rounded-xl border border-stone-700 transition-colors">
+                        Recommencer (Reset)
+                    </button>
+                    <button id="btn-main-menu" class="w-full py-2.5 px-4 bg-stone-900 hover:bg-stone-800 text-stone-400 font-bold rounded-xl border border-stone-800 hover:border-stone-700 transition-colors">
+                        Retour au Menu Principal
+                    </button>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- BOTTOM HUDS & MOBILE CONTROLS -->
+        <footer class="w-full flex flex-col p-4 pointer-events-none">
+            
+            <!-- Mobile Virtual Controllers (Hidden by default, shown via CSS on touch screen / mobile view) -->
+            <div id="mobile-controls" class="w-full flex justify-between items-end pb-2 md:pb-4 select-none pointer-events-none hidden">
+                
+                <!-- Joystick Left (Analog stick style) -->
+                <div class="pointer-events-auto select-none bg-stone-900/60 backdrop-blur rounded-full w-28 h-28 border-2 border-stone-700/50 relative flex items-center justify-center p-4 shadow-xl active:border-emerald-500 transition-all duration-300" id="joystick-zone">
+                    <div id="joystick-ring" class="w-full h-full rounded-full border border-stone-600/30 flex items-center justify-center">
+                        <div id="joystick-knob" class="w-10 h-10 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full shadow-lg absolute transform -translate-x-0 -translate-y-0 transition-transform duration-75 border-2 border-stone-900 cursor-pointer"></div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons Right (Run & Pause buttons) -->
+                <div class="pointer-events-auto flex flex-col space-y-3 items-end">
+                    <!-- Pause Trigger -->
+                    <button id="mobile-btn-pause" class="w-12 h-12 rounded-full bg-stone-900/80 backdrop-blur border-2 border-stone-700/80 hover:border-stone-500 flex items-center justify-center text-stone-200 hover:text-white shadow-xl active:bg-stone-800">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </button>
+                    <!-- Run Trigger (Turbo) -->
+                    <button id="mobile-btn-action" class="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 border-2 border-emerald-400/40 flex items-center justify-center text-stone-100 shadow-2xl active:scale-95 transition-all text-xs font-black uppercase tracking-wider select-none">
+                        Sprint
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Developer Panel / Save Status Footer -->
+            <div class="w-full flex justify-between items-center text-[10px] font-mono text-stone-500 mt-2">
+                <div id="save-status" class="flex items-center space-x-1.5 opacity-0 transition-opacity duration-500">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+                    <span>Sauvegarde auto...</span>
+                </div>
+                <div>Phaser RPG 2D Engine v1.0</div>
+            </div>
+
+        </footer>
+
+    </div>
+
+    <!-- Modular Game Script -->
+    <script type="module" src="/js/main.js"></script>
+
+</body>
+</html>
